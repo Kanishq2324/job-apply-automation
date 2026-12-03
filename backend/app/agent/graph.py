@@ -1,40 +1,68 @@
-"""EXERCISE 4: Connect the three LangGraph nodes.
-
-Implement a function named build_graph().
-
-Graph order:
-  START -> clean_description -> extract_requirements
-        -> validate_requirements -> END
-
-Hint:
-  from langgraph.graph import StateGraph, START, END
-
-Use JobAnalysisState as the state schema and return builder.compile().
-"""
 
 from langgraph.graph import StateGraph, START, END
+
+from app.agent.nodes import (
+    clean_description,
+    extract_requirements,
+    extract_evidence,
+    validate_requirements,
+)
+
 from app.agent.state import JobAnalysisState
-from app.agent.nodes import (clean_description, extract_requirements, validate_requirements)
 
 
 def build_graph():
-    # 1) Creating the graph with shared state
-    builder = StateGraph(JobAnalysisState)
 
-    # 2) Register your nodes
-    builder.add_node("cleaned_description", clean_description)
+    graph = StateGraph(JobAnalysisState)
 
-    builder.add_node("extract_requirements", extract_requirements)
+    # Register nodes
+    graph.add_node(
+        "clean_description",
+        clean_description
+    )
 
-    builder.add_node("validate_requirements", validate_requirements)
+    graph.add_node(
+        "extract_requirements",
+        extract_requirements
+    )
 
-    # 3) Connecting the nodes
-    builder.add_edge(START, "cleaned_description")
-    builder.add_edge("cleaned_description", "extract_requirements")
-    builder.add_edge("extract_requirements", "validate_requirements")
-    builder.add_edge("validate_requirements", END)
+    graph.add_node(
+        "extract_evidence",
+        extract_evidence
+    )
 
-    # 4) Compile the graph
-    return builder.compile()
+    graph.add_node(
+        "validate_requirements",
+        validate_requirements
+    )
+
+    # Define execution order
+    graph.add_edge(
+        START,
+        "clean_description"
+    )
+
+    graph.add_edge(
+        "clean_description",
+        "extract_requirements"
+    )
+
+    graph.add_edge(
+        "extract_requirements",
+        "extract_evidence"
+    )
+
+    graph.add_edge(
+        "extract_evidence",
+        "validate_requirements"
+    )
+
+    graph.add_edge(
+        "validate_requirements",
+        END
+    )
+
+    return graph.compile()
+
 
 app = build_graph()
